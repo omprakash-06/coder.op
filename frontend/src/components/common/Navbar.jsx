@@ -12,7 +12,6 @@ import {
   Grid,
   Flame,
   PackageCheck,
-  Award,
   Truck,
   Package,
   Clock,
@@ -21,7 +20,7 @@ import {
   LogOut,
   Phone,
   HelpCircle,
-  Store, // FIX: added, used for the logo icon below
+  Store,
 } from "lucide-react";
 import { useAuth } from "../../context/authContext";
 import { useCart } from "../../context/cartContext";
@@ -185,7 +184,6 @@ export default function Navbar() {
         <div className="max-w-7xl mx-auto flex items-center gap-8 px-4">
           <SecondaryLink to="/" icon={<Home size={16} />} label="Home" />
           <SecondaryLink to="/categories" icon={<Grid size={16} />} label="Categories" />
-          <SecondaryLink to="/top-brands" icon={<Award size={16} />} label="Top Brands" />
           <SecondaryLink to="/orders" icon={<Truck size={16} />} label="Track Order" />
         </div>
       </div>
@@ -214,15 +212,17 @@ export default function Navbar() {
 
           <MobileLink to="/" icon={<Home size={18} />} label="Home" onClick={() => setMobileOpen(false)} />
           <MobileLink to="/categories" icon={<Grid size={18} />} label="Categories" onClick={() => setMobileOpen(false)} />
-          <MobileLink to="/top-brands" icon={<Award size={18} />} label="Top Brands" onClick={() => setMobileOpen(false)} />
           <MobileLink to="/orders" icon={<Truck size={18} />} label="Track Order" onClick={() => setMobileOpen(false)} />
           <MobileLink to="/cart" icon={<ShoppingCart size={18} />} label="Cart" onClick={() => setMobileOpen(false)} />
 
           {isLoggedIn ? (
             <>
+              <MobileLink to="/profile" icon={<User size={18} />} label="Profile" onClick={() => setMobileOpen(false)} />
               <MobileLink to="/orders" icon={<Package size={18} />} label="My Orders" onClick={() => setMobileOpen(false)} />
-              {isSeller && (
+              {isSeller ? (
                 <MobileLink to="/seller/dashboard" icon={<Package size={18} />} label="Seller Dashboard" onClick={() => setMobileOpen(false)} />
+              ) : (
+                <MobileLink to="/seller/registration" icon={<Package size={18} />} label="Become a Seller" onClick={() => setMobileOpen(false)} />
               )}
               <button
                 onClick={() => {
@@ -238,6 +238,7 @@ export default function Navbar() {
           ) : (
             <>
               <MobileLink to="/login" icon={<User size={18} />} label="Login" onClick={() => setMobileOpen(false)} />
+              <MobileLink to="/register" icon={<Package size={18} />} label="Become a Seller" onClick={() => setMobileOpen(false)} />
               <Link
                 to="/register"
                 onClick={() => setMobileOpen(false)}
@@ -271,19 +272,6 @@ function SecondaryLink({ to, icon, label }) {
       {icon}
       {label}
     </NavLink>
-  );
-}
-
-function DropdownLink({ to, icon, label, onClick }) {
-  return (
-    <Link
-      to={to}
-      onClick={onClick}
-      className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
-    >
-      {icon}
-      {label}
-    </Link>
   );
 }
 
