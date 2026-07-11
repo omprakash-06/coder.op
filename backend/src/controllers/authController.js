@@ -8,6 +8,16 @@ const UAParser = require("ua-parser-js");
 
 const { registerSchema, loginSchema, updatePasswordSchema } = require("../validators/validation");
 
+// ✅ FIX: single source of truth for cookie options.
+// sameSite: "strict" blocked the cookie on cross-site requests
+// (frontend on vercel.app, backend on onrender.com are different sites),
+// so refresh silently failed in production -> user appeared logged out on refresh.
+const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+};
+
 const registerUser = async (req, res) => {
     try {
         const result = registerSchema.safeParse(req.body);
@@ -123,9 +133,7 @@ const loginUser = async (req, res) => {
         });
 
         res.cookie("refreshToken", refreshToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
+            ...cookieOptions,
             maxAge: 7 * 24 * 60 * 60 * 1000,
         });
 
@@ -165,11 +173,7 @@ const logoutUser = async (req, res) => {
 
         await Session.findOneAndDelete({ refreshToken: hashToken });
 
-        res.clearCookie("refreshToken", {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
-        });
+        res.clearCookie("refreshToken", cookieOptions);
 
         return res.status(200).json({
             success: true,
@@ -200,11 +204,7 @@ const logoutAllUser = async (req, res) => {
 
         await Session.deleteMany({ userId: decoded.id });
 
-        res.clearCookie("refreshToken", {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
-        });
+        res.clearCookie("refreshToken", cookieOptions);
 
         return res.status(200).json({
             success: true,
@@ -282,9 +282,7 @@ const refreshTokens = async (req, res) => {
         await session.save();
 
         res.cookie("refreshToken", newRefreshToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
+            ...cookieOptions,
             maxAge: 7 * 24 * 60 * 60 * 1000,
         });
 
@@ -346,7 +344,7 @@ const updatePassword = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Server error.",
-            error: error.message, // ✅ FIX: added error.message for debugging
+            error: error.message,
         });
     }
 };
@@ -356,21 +354,16 @@ const deleteAccount = async (req, res) => {
         const user = await User.findByIdAndDelete(req.user.id);
 
         if (!user) {
-            return res.status(404).json({ // ✅ FIX: 404 is more appropriate than 400 for not found
+            return res.status(404).json({
                 success: false,
                 message: "User not found.",
             });
         }
 
-        // ✅ FIX: also clean up related sessions and buyer profile
         await Session.deleteMany({ userId: req.user.id });
         await Buyer.findOneAndDelete({ userId: req.user.id });
 
-        res.clearCookie("refreshToken", { // ✅ FIX: clear cookie on account deletion
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
-        });
+        res.clearCookie("refreshToken", cookieOptions);
 
         return res.status(200).json({
             success: true,
@@ -381,7 +374,7 @@ const deleteAccount = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Server error.",
-            error: error.message, // ✅ FIX: added error.message for debugging
+            error: error.message,
         });
     }
 };
