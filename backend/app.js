@@ -4,6 +4,7 @@ const cookieParser = require("cookie-parser");
 const cors = require("cors");
 
 const app = express();
+app.set("trust proxy", 1);
 const connectDB = require("./src/config/db");
 
 const authroute = require("./src/routes/authRoute");
