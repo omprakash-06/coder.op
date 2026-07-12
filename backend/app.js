@@ -33,6 +33,8 @@ app.use("/api/category",categoryRoute);
 app.use("/api/buyer",buyerRoute);
 app.use("/api/admin",adminRoute);
 app.use("/api/order",orderRoute);
-
+app.get("/health", (req, res) => {
+  res.status(200).json({ status: "ok" });
+});
 
 app.listen(3000)
