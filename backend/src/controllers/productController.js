@@ -204,8 +204,7 @@ const getMyProducts = async (req, res) => {
         });
     }
 };
-
-// ─── Update Product (Seller) ──────────────────────────
+// Upadate product (seller)
 const updateProduct = async (req, res) => {
     try {
         const sellerId = req.user.id;
@@ -221,6 +220,18 @@ const updateProduct = async (req, res) => {
 
         // Stock, sellerId, averageRating update nahi hoga
         const { stock, sellerId: sid, averageRating, ...allowedUpdates } = req.body;
+
+        // FIX: size string ko parse karke proper array banao, warna
+        // Mongoose raw JSON string ko array ke single element ki tarah
+        // cast kar deta hai (double-encoding bug)
+        if (allowedUpdates.size !== undefined) {
+            try {
+                const parsedSize = JSON.parse(allowedUpdates.size);
+                allowedUpdates.size = Array.isArray(parsedSize) ? parsedSize : [];
+            } catch {
+                allowedUpdates.size = [];
+            }
+        }
 
         if (allowedUpdates.category) {
             const categoryDoc = await Category.findOne({ name: allowedUpdates.category });
@@ -274,7 +285,6 @@ const updateProduct = async (req, res) => {
         });
     }
 };
-
 // ─── Delete Product (Seller) ──────────────────────────
 const deleteProduct = async (req, res) => {
     try {
