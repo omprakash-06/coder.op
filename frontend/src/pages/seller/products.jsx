@@ -11,6 +11,42 @@ const emptyForm = {
   thumbnail: null, images: [],
 };
 
+// size field ko normalize karta hai - single ya multiple level ki
+// double/triple JSON-encoding ko handle karta hai
+function normalizeSizeArray(rawSize) {
+  let value = rawSize;
+
+  // agar array hi nahi hai (jaise raw JSON string aa gaya), pehle parse karo
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      // JSON parse fail ho to comma-separated string maan lo
+      value = value.split(",").map((s) => s.trim()).filter(Boolean);
+    }
+  }
+
+  if (!Array.isArray(value)) return [];
+
+  // jab tak single-element array mile jiska element khud JSON array jaisa
+  // dikhe (double/triple encoding), unwrap karte raho
+  while (
+    value.length === 1 &&
+    typeof value[0] === "string" &&
+    value[0].trim().startsWith("[")
+  ) {
+    try {
+      const parsed = JSON.parse(value[0]);
+      if (!Array.isArray(parsed)) break;
+      value = parsed;
+    } catch {
+      break; // parse fail hua to jo hai wahi use karo
+    }
+  }
+
+  return value;
+}
+
 export default function SellerProductsPage() {
   const location = useLocation();
   const [products, setProducts] = useState([]);
@@ -92,16 +128,7 @@ export default function SellerProductsPage() {
   }
 
   function openEdit(product) {
-    let sizeArray = product.size || [];
-
-    // legacy double-encoded data ko handle karo
-    if (sizeArray.length === 1 && typeof sizeArray[0] === "string" && sizeArray[0].trim().startsWith("[")) {
-      try {
-        sizeArray = JSON.parse(sizeArray[0]);
-      } catch {
-        // parse fail ho to as-is rehne do
-      }
-    }
+    const sizeArray = normalizeSizeArray(product.size || []);
 
     setEditingId(product._id);
     setForm({
