@@ -44,7 +44,6 @@ export function AuthProvider({ children }) {
     if (token) {
       setAccessToken(token);
     }
-    console.log(userData)
     setUser(userData);
 
     return userData;
